@@ -30,7 +30,6 @@ import AdminAnalytics from "./pages/admin/AdminAnalytics";
 import AdminPlaceholder from "./pages/admin/AdminPlaceholder";
 import NotFound from "./pages/NotFound";
 import Wishlist from "./pages/Wishlist";
-import AdminAuth from "./pages/AdminAuth";
 
 import { useUser } from "@/providers/UserProvider";
 import { Navigate } from "react-router-dom";
@@ -38,9 +37,12 @@ import { Navigate } from "react-router-dom";
 const queryClient = new QueryClient();
 
 const ProtectedAdmin = ({ children }: { children: React.ReactNode }) => {
-  const { isAuthenticated } = useUser();
+  const { isAuthenticated, isAdmin } = useUser();
   if (!isAuthenticated) {
     return <Navigate to="/auth" replace />;
+  }
+  if (!isAdmin) {
+    return <Navigate to="/" replace />;
   }
   return <>{children}</>;
 };
@@ -48,14 +50,20 @@ const ProtectedAdmin = ({ children }: { children: React.ReactNode }) => {
 const ProtectedStorefront = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated } = useUser();
   const location = useLocation();
-  const isGuest = globalThis?.localStorage?.getItem("aurova.guest") === "true";
-  const publicPaths = ["/", "/welcome", "/auth"];
+  const path = location.pathname;
   const isPublic =
-    publicPaths.includes(location.pathname) ||
-    location.pathname.startsWith("/trends");
-  if (!isAuthenticated && !isGuest && !isPublic) {
-    return <Navigate to="/" replace />;
-  }
+    path === "/" ||
+    path === "/welcome" ||
+    path === "/auth" ||
+    path === "/home" ||
+    path === "/shop" ||
+    path.startsWith("/product/") ||
+    path.startsWith("/trends") ||
+    path === "/palettes";
+  const isRestricted =
+    path.startsWith("/cart") || path.startsWith("/wishlist");
+  if (isRestricted && !isAuthenticated) return <Navigate to="/auth" replace />;
+  if (!isPublic && !isAuthenticated) return <Navigate to="/auth" replace />;
   return <>{children}</>;
 };
 

@@ -5,11 +5,13 @@ type User = {
   id: string;
   email: string;
   name?: string;
+  isAdmin?: boolean;
 };
 
 type UserContextType = {
   user: User | null;
   isAuthenticated: boolean;
+  isAdmin: boolean;
   logout: () => Promise<void>;
 };
 
@@ -26,7 +28,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
       if (!mounted) return;
       if (session?.user) {
         const u = session.user;
-        setUser({ id: u.id, email: u.email ?? "", name: (u.user_metadata as any)?.name });
+        const meta: any = u.user_metadata || {};
+        setUser({ id: u.id, email: u.email ?? "", name: meta?.name, isAdmin: !!meta?.is_admin });
       } else {
         setUser(null);
       }
@@ -35,7 +38,8 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         const u = session.user;
-        setUser({ id: u.id, email: u.email ?? "", name: (u.user_metadata as any)?.name });
+        const meta: any = u.user_metadata || {};
+        setUser({ id: u.id, email: u.email ?? "", name: meta?.name, isAdmin: !!meta?.is_admin });
       } else {
         setUser(null);
       }
@@ -54,7 +58,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <UserContext.Provider value={{ user, isAuthenticated: !!user, logout }}>
+    <UserContext.Provider value={{ user, isAuthenticated: !!user, isAdmin: !!user?.isAdmin, logout }}>
       {children}
     </UserContext.Provider>
   );

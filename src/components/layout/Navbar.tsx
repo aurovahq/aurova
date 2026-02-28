@@ -62,7 +62,7 @@ export default function Navbar() {
           </button>
 
           {/* Logo */}
-          <Link to={(isAuthenticated || (globalThis?.localStorage?.getItem("aurova.guest") === "true")) ? "/home" : "/"} className="font-display text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
+          <Link to={isAuthenticated ? "/home" : "/"} className="font-display text-2xl lg:text-3xl font-bold tracking-tight text-foreground">
             {settings.siteName.toUpperCase()}
           </Link>
 

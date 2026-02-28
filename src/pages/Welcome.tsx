@@ -6,7 +6,6 @@ export default function Welcome() {
   const { settings } = useAdminData();
   const navigate = useNavigate();
   const enableGuest = () => {
-    localStorage.setItem("aurova.guest", "true");
     navigate("/home");
   };
 
