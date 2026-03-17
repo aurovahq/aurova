@@ -1,213 +1,169 @@
-begin;
+-- Aurova Project Schema
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
-drop table if exists public.products cascade;
-drop table if exists public.articles cascade;
-drop table if exists public.categories cascade;
-drop table if exists public.palettes cascade;
-drop table if exists public.banners cascade;
-drop table if exists public.trends_categories cascade;
-drop table if exists public.design_guides cascade;
-drop table if exists public.orders cascade;
-
-drop function if exists public.is_admin() cascade;
-
-create or replace function public.is_admin() returns boolean
-language sql
-stable
-as $$
-select coalesce((auth.jwt() -> 'user_metadata' ->> 'is_admin')::boolean, false)
-$$;
-
-create table public.products (
-  id text primary key,
-  name text,
-  price numeric,
-  "originalPrice" numeric,
-  "discountPercent" numeric,
-  image text,
-  category text,
-  rating numeric,
-  "reviewCount" int,
-  "inStock" boolean,
-  badge text,
-  description text,
-  colors text[],
-  style text
+-- Products Table
+CREATE TABLE IF NOT EXISTS products (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  price NUMERIC NOT NULL,
+  original_price NUMERIC,
+  discount_percent NUMERIC,
+  image TEXT,
+  category TEXT,
+  rating NUMERIC DEFAULT 0,
+  review_count INT DEFAULT 0,
+  in_stock BOOLEAN DEFAULT TRUE,
+  badge TEXT,
+  description TEXT,
+  colors TEXT[],
+  style TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-create table public.articles (
-  id text primary key,
-  title text,
-  excerpt text,
-  image text,
-  category text,
-  date text,
-  "readTime" text,
-  body text,
-  featured boolean
+-- Articles Table
+CREATE TABLE IF NOT EXISTS articles (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  excerpt TEXT,
+  image TEXT,
+  category TEXT,
+  date TEXT,
+  read_time TEXT,
+  body TEXT,
+  featured BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-create table public.categories (
-  id text primary key,
-  name text,
-  image text,
-  count int
+-- Categories Table
+CREATE TABLE IF NOT EXISTS categories (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  image TEXT,
+  count INT DEFAULT 0,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-create table public.palettes (
-  id text primary key,
-  name text,
-  description text,
-  colors text[],
-  mood text,
-  "spaceType" text,
-  image text
+-- Palettes Table
+CREATE TABLE IF NOT EXISTS palettes (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT,
+  colors TEXT[],
+  mood TEXT,
+  space_type TEXT,
+  image TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-create table public.banners (
-  id text primary key,
-  title text,
-  subtitle text,
-  "buttonLabel" text,
-  href text,
-  image text,
-  active boolean,
-  placement text check (placement in ('home','trends'))
+-- Banners Table
+CREATE TABLE IF NOT EXISTS banners (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  subtitle TEXT,
+  button_label TEXT,
+  href TEXT,
+  image TEXT,
+  active BOOLEAN DEFAULT TRUE,
+  placement TEXT CHECK (placement IN ('home', 'trends')),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-create table public.trends_categories (
-  id text primary key,
-  label text,
-  value text,
-  "iconName" text
+-- Trends Categories Table
+CREATE TABLE IF NOT EXISTS trends_categories (
+  id TEXT PRIMARY KEY,
+  label TEXT NOT NULL,
+  value TEXT NOT NULL,
+  icon_name TEXT,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-create table public.design_guides (
-  id text primary key,
-  title text,
-  description text,
-  price numeric,
-  "discountPrice" numeric,
-  "pdfUrl" text,
-  "coverImage" text,
-  active boolean
+-- Design Guides Table
+CREATE TABLE IF NOT EXISTS design_guides (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT,
+  price NUMERIC NOT NULL,
+  discount_price NUMERIC,
+  pdf_url TEXT,
+  cover_image TEXT,
+  active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-create table public.orders (
-  id text primary key,
-  customer text,
-  email text,
-  items jsonb,
-  "totalUsd" numeric,
-  status text check (status in ('Processing','Shipped','Delivered','Cancelled')),
-  date text
+-- Orders Table
+CREATE TABLE IF NOT EXISTS orders (
+  id TEXT PRIMARY KEY,
+  customer TEXT NOT NULL,
+  email TEXT NOT NULL,
+  items JSONB NOT NULL,
+  total_usd NUMERIC NOT NULL,
+  status TEXT DEFAULT 'Processing' CHECK (status IN ('Processing', 'Shipped', 'Delivered', 'Cancelled')),
+  date TEXT NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
-alter table public.products enable row level security;
-alter table public.articles enable row level security;
-alter table public.categories enable row level security;
-alter table public.palettes enable row level security;
-alter table public.banners enable row level security;
-alter table public.trends_categories enable row level security;
-alter table public.design_guides enable row level security;
-alter table public.orders enable row level security;
+-- Admin Codes Table
+CREATE TABLE IF NOT EXISTS admin_codes (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  name TEXT UNIQUE NOT NULL,
+  code TEXT NOT NULL,
+  is_super BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
 
-create policy products_public_read
-on public.products for select
-to public
-using (true);
+-- Admin Sessions Table
+CREATE TABLE IF NOT EXISTS admin_sessions (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  admin_name TEXT NOT NULL,
+  login_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  logout_at TIMESTAMP WITH TIME ZONE,
+  duration_seconds INT,
+  last_active TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
 
-create policy products_admin_write
-on public.products for all
-to authenticated
-using (public.is_admin())
-with check (public.is_admin());
+-- RLS POLICIES (Example: Enable RLS and set public read)
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public Read Products" ON products FOR SELECT USING (true);
 
-create policy articles_public_read
-on public.articles for select
-to public
-using (true);
+ALTER TABLE articles ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public Read Articles" ON articles FOR SELECT USING (true);
 
-create policy articles_admin_write
-on public.articles for all
-to authenticated
-using (public.is_admin())
-with check (public.is_admin());
+ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public Read Categories" ON categories FOR SELECT USING (true);
 
-create policy categories_public_read
-on public.categories for select
-to public
-using (true);
+ALTER TABLE palettes ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public Read Palettes" ON palettes FOR SELECT USING (true);
 
-create policy categories_admin_write
-on public.categories for all
-to authenticated
-using (public.is_admin())
-with check (public.is_admin());
+ALTER TABLE banners ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public Read Banners" ON banners FOR SELECT USING (true);
 
-create policy palettes_public_read
-on public.palettes for select
-to public
-using (true);
+ALTER TABLE trends_categories ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public Read Trends Categories" ON trends_categories FOR SELECT USING (true);
 
-create policy palettes_admin_write
-on public.palettes for all
-to authenticated
-using (public.is_admin())
-with check (public.is_admin());
+ALTER TABLE design_guides ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public Read Design Guides" ON design_guides FOR SELECT USING (true);
 
-create policy banners_public_read
-on public.banners for select
-to public
-using (true);
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+-- Orders should typically be restricted to authenticated users or specific policies
+CREATE POLICY "Authenticated Read Orders" ON orders FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Public Insert Orders" ON orders FOR INSERT WITH CHECK (true);
 
-create policy banners_admin_write
-on public.banners for all
-to authenticated
-using (public.is_admin())
-with check (public.is_admin());
+-- Admin Codes RLS
+ALTER TABLE admin_codes ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public Read Admin Codes" ON admin_codes FOR SELECT USING (true);
 
-create policy trends_categories_public_read
-on public.trends_categories for select
-to public
-using (true);
+-- Admin Sessions RLS
+ALTER TABLE admin_sessions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public Insert Admin Sessions" ON admin_sessions FOR INSERT WITH CHECK (true);
+CREATE POLICY "Public Update Admin Sessions" ON admin_sessions FOR UPDATE USING (true);
+CREATE POLICY "Public Read Admin Sessions" ON admin_sessions FOR SELECT USING (true);
 
-create policy trends_categories_admin_write
-on public.trends_categories for all
-to authenticated
-using (public.is_admin())
-with check (public.is_admin());
-
-create policy design_guides_public_read
-on public.design_guides for select
-to public
-using (true);
-
-create policy design_guides_admin_write
-on public.design_guides for all
-to authenticated
-using (public.is_admin())
-with check (public.is_admin());
-
-create policy orders_authenticated_read
-on public.orders for select
-to authenticated
-using (true);
-
-create policy orders_authenticated_write
-on public.orders for insert
-to authenticated
-with check (true);
-
-create policy orders_authenticated_update
-on public.orders for update
-to authenticated
-using (true)
-with check (true);
-
-create policy orders_authenticated_delete
-on public.orders for delete
-to authenticated
-using (true);
-
-commit;
+-- Seed Initial Admin Codes
+INSERT INTO admin_codes (name, code, is_super) 
+VALUES 
+  ('Zeph', '9847205163', TRUE),
+  ('Andrea', '7319046825', FALSE),
+  ('Erica', '5609813472', FALSE),
+  ('Prince', '4187392650', FALSE)
+ON CONFLICT (name) DO UPDATE SET code = EXCLUDED.code, is_super = EXCLUDED.is_super;

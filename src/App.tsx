@@ -27,7 +27,9 @@ import AdminAds from "./pages/admin/AdminAds";
 import AdminSettings from "./pages/admin/AdminSettings";
 import AdminDesign from "./pages/admin/AdminDesign";
 import AdminAnalytics from "./pages/admin/AdminAnalytics";
+import AdminSurveillance from "./pages/admin/AdminSurveillance";
 import AdminPlaceholder from "./pages/admin/AdminPlaceholder";
+import AdminAuth from "./pages/AdminAuth";
 import NotFound from "./pages/NotFound";
 import Wishlist from "./pages/Wishlist";
 
@@ -39,10 +41,10 @@ const queryClient = new QueryClient();
 const ProtectedAdmin = ({ children }: { children: React.ReactNode }) => {
   const { isAuthenticated, isAdmin } = useUser();
   if (!isAuthenticated) {
-    return <Navigate to="/auth" replace />;
+    return <Navigate to="/admin/auth" replace />;
   }
   if (!isAdmin) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/admin/auth" replace />;
   }
   return <>{children}</>;
 };
@@ -79,6 +81,9 @@ const App = () => (
             <BrowserRouter>
               <ScrollToTop />
               <Routes>
+                {/* Admin Auth */}
+                <Route path="/admin/auth" element={<AdminAuth />} />
+
                 {/* Admin routes */}
                 <Route path="/admin" element={<ProtectedAdmin><AdminLayout /></ProtectedAdmin>}>
                   <Route index element={<AdminDashboard />} />
@@ -89,6 +94,7 @@ const App = () => (
                   <Route path="ads" element={<AdminAds />} />
                   <Route path="settings" element={<AdminSettings />} />
                   <Route path="analytics" element={<AdminAnalytics />} />
+                  <Route path="surveillance" element={<AdminSurveillance />} />
                   <Route path="users" element={<AdminPlaceholder title="User Management" />} />
                 </Route>
 

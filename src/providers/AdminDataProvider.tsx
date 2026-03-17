@@ -158,12 +158,12 @@ function loadInitial(): PersistedDataV1 {
     if (!raw)
       return {
         version: 1,
-        products: [],
-        articles: [],
+        products: seedProducts,
+        articles: seedArticles,
         banners: [],
         orders: [],
-        categories: [],
-        palettes: [],
+        categories: seedCategories,
+        palettes: seedPalettes,
         trendsCategories: defaultTrendsCategories,
         settings: defaultSettings,
         designGuides: [],
@@ -172,12 +172,12 @@ function loadInitial(): PersistedDataV1 {
     if (parsed.version !== 1) {
       return {
         version: 1,
-        products: [],
-        articles: [],
+        products: seedProducts,
+        articles: seedArticles,
         banners: [],
         orders: [],
-        categories: [],
-        palettes: [],
+        categories: seedCategories,
+        palettes: seedPalettes,
         trendsCategories: defaultTrendsCategories,
         settings: defaultSettings,
         designGuides: [],
@@ -185,20 +185,20 @@ function loadInitial(): PersistedDataV1 {
     }
     return {
       version: 1,
-      products: Array.isArray(parsed.products)
+      products: Array.isArray(parsed.products) && parsed.products.length > 0
         ? (parsed.products as unknown[]).map((p) => {
             if (!p || typeof p !== "object") return p as Product;
             const { discountAmount: _discountAmount, ...rest } = p as Record<string, unknown>;
             return rest as unknown as Product;
           })
-        : [],
-      articles: Array.isArray(parsed.articles)
+        : seedProducts,
+      articles: Array.isArray(parsed.articles) && parsed.articles.length > 0
         ? ((parsed.articles as (Article & { body?: string; featured?: boolean })[]).map((a) => ({ ...a, body: a.body ?? a.excerpt, featured: a.featured ?? false })) as (Article & { body?: string; featured?: boolean })[])
-        : [],
+        : seedArticles,
       banners: Array.isArray(parsed.banners) ? (parsed.banners as Banner[]).map(b => ({ ...b, placement: b.placement || "home" })) : [],
       orders: Array.isArray((parsed as Record<string, unknown>).orders) ? ((parsed as Record<string, unknown>).orders as Order[]) : [],
-      categories: Array.isArray(parsed.categories) ? (parsed.categories as Category[]) : [],
-      palettes: Array.isArray(parsed.palettes) ? (parsed.palettes as ColourPalette[]) : [],
+      categories: Array.isArray(parsed.categories) && parsed.categories.length > 0 ? (parsed.categories as Category[]) : seedCategories,
+      palettes: Array.isArray(parsed.palettes) && parsed.palettes.length > 0 ? (parsed.palettes as ColourPalette[]) : seedPalettes,
       trendsCategories: Array.isArray(parsed.trendsCategories) ? (parsed.trendsCategories as TrendsCategory[]) : defaultTrendsCategories,
       settings: parsed.settings ? { ...defaultSettings, ...parsed.settings } : defaultSettings,
       designGuides: Array.isArray(parsed.designGuides) ? (parsed.designGuides as DesignGuide[]) : [],
@@ -206,12 +206,12 @@ function loadInitial(): PersistedDataV1 {
   } catch {
     return {
       version: 1,
-      products: [],
-      articles: [],
+      products: seedProducts,
+      articles: seedArticles,
       banners: [],
       orders: [],
-      categories: [],
-      palettes: [],
+      categories: seedCategories,
+      palettes: seedPalettes,
       trendsCategories: defaultTrendsCategories,
       settings: defaultSettings,
       designGuides: [],
@@ -235,17 +235,17 @@ export function AdminDataProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       if (!supabaseEnabled) return;
       const fetched = await loadAll();
-      if (!mounted) return;
+      if (!mounted || !fetched) return;
       setData((prev) => ({
         ...prev,
-        products: fetched.products ?? prev.products,
-        articles: fetched.articles ?? prev.articles,
-        banners: fetched.banners ?? prev.banners,
-        orders: fetched.orders ?? prev.orders,
-        categories: fetched.categories ?? prev.categories,
-        palettes: fetched.palettes ?? prev.palettes,
+        products: fetched.products?.length ? fetched.products : prev.products,
+        articles: fetched.articles?.length ? fetched.articles : prev.articles,
+        banners: fetched.banners?.length ? fetched.banners : prev.banners,
+        orders: fetched.orders?.length ? fetched.orders : prev.orders,
+        categories: fetched.categories?.length ? fetched.categories : prev.categories,
+        palettes: fetched.palettes?.length ? fetched.palettes : prev.palettes,
         trendsCategories: fetched.trendsCategories?.length ? fetched.trendsCategories : prev.trendsCategories,
-        designGuides: fetched.designGuides ?? prev.designGuides,
+        designGuides: fetched.designGuides?.length ? fetched.designGuides : prev.designGuides,
       }));
     })();
     return () => {

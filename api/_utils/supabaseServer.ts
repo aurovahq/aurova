@@ -1,6 +1,12 @@
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from '@supabase/supabase-js';
 
-const url = process.env.SUPABASE_URL as string | undefined;
-const secret = process.env.SUPABASE_SECRET_KEY as string | undefined;
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY || process.env.VITE_SUPABASE_ANON_KEY;
 
-export const supabaseServer = url && secret ? createClient(url, secret) : null;
+if (!supabaseUrl || !supabaseSecretKey) {
+  console.error('Supabase server environment variables missing');
+}
+
+export const supabaseServer = (supabaseUrl && supabaseSecretKey) 
+  ? createClient(supabaseUrl, supabaseSecretKey) 
+  : null;

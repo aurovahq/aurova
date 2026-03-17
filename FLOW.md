@@ -9,11 +9,11 @@
 - Palettes: Curated colour palettes, each with description and colours list. [Palettes.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/pages/Palettes.tsx)
 - Trends: Editorial content and categories; dynamic routes /trends/:id. [Trends.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/pages/Trends.tsx)
 - Wishlist (requires sign-in): Manage saved items. [Wishlist.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/pages/Wishlist.tsx)
-- Auth: Sign up/sign in via Supabase Auth with email verification; redirects to Home on success. [Auth.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/pages/Auth.tsx)
+- Auth: Sign in/up handled locally with persistence. [Auth.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/pages/Auth.tsx)
 - Navbar/Footer: Navigation, currency selector, auth status, links. [Navbar.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/components/layout/Navbar.tsx), [Footer.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/components/layout/Footer.tsx)
 
 ## Admin Flow
-- Admin Access: Protected via Supabase Auth. Only users with user_metadata.is_admin=true can access admin routes. [App.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/App.tsx), [UserProvider.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/providers/UserProvider.tsx)
+- Admin Access: Protected via local user state. Only users with isAdmin=true can access admin routes. [App.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/App.tsx), [UserProvider.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/providers/UserProvider.tsx)
 - Dashboard: KPIs and quick actions. [AdminDashboard.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/pages/admin/AdminDashboard.tsx)
 - Products: CRUD for products. [AdminProducts.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/pages/admin/AdminProducts.tsx)
 - Orders: Manage orders and statuses. [AdminOrders.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/pages/admin/AdminOrders.tsx)
@@ -25,14 +25,10 @@
 - Users: Placeholder for back-office user management. [AdminPlaceholder.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/pages/admin/AdminPlaceholder.tsx)
 - Layout: Nav and routes for admin. [AdminLayout.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/components/admin/AdminLayout.tsx)
 
-## Supabase Integration
-- Frontend client: uses VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY for public operations. [supabaseClient.ts](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/lib/supabaseClient.ts)
-- Repository: loadAll and CRUD helpers for all entities. [supabaseRepo.ts](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/lib/supabaseRepo.ts)
-- User session: listens to auth state; guards protected routes; exposes isAdmin based on user_metadata.is_admin. [UserProvider.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/providers/UserProvider.tsx)
-- Backend server client: uses SUPABASE_URL and SUPABASE_SECRET_KEY (hosting env). [supabaseServer.ts](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/api/_utils/supabaseServer.ts)
-- Health and Orders endpoints: server APIs. [api/health.ts](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/api/health.ts), [api/orders.ts](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/api/orders.ts)
+## Data Persistence
+- Local Storage: Admin data and user sessions are persisted in localStorage for immediate feedback and development. [AdminDataProvider.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/providers/AdminDataProvider.tsx), [UserProvider.tsx](file:///c:/Users/USER/Desktop/New%20folder/aurova-main/src/providers/UserProvider.tsx)
 
-## Database Model
+## Database Model (Local Mapping)
 - products
   - id text PK
   - name text
@@ -98,32 +94,11 @@
   - id text PK
   - customer text
   - email text
-  - items jsonb
+  - items list
   - total_usd numeric
   - status text ('Processing'|'Shipped'|'Delivered'|'Cancelled')
   - date text
 
-## RLS Policies (recommended)
-- Public read: products, articles, categories, palettes, banners, trends_categories, design_guides
-- Authenticated write: same entities for admin (enforce with is_admin check in server or edge functions)
-- Orders: authenticated read/write only
-- Auth is managed by Supabase; roles anon and authenticated are used
-
-## API Endpoints (server)
-- GET /api/health → checks Supabase health with secret key
-- GET /api/orders → list orders
-- POST /api/orders → create order
-- Future endpoints: admin writes for products, articles, banners, categories, palettes, design_guides
-
-## Environment
-- Frontend (.env):
-  - VITE_SUPABASE_URL=https://banxaqspqwbvapgaxnit.supabase.co
-  - VITE_SUPABASE_ANON_KEY=your_anon_key
-- Backend (hosting env):
-  - SUPABASE_URL=https://banxaqspqwbvapgaxnit.supabase.co
-  - SUPABASE_SECRET_KEY=your_secret_key
-
 ## Next Steps
-- Recreate schema using a create_schema.sql based on the model above
 - Seed minimal data for banners, categories, products, articles, palettes, design_guides
 - Validate frontend pages load data and auth works

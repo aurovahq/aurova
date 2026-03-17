@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, User, ArrowRight, Github, Chrome } from "lucide-react";
+import { Mail, Lock, User, ArrowRight, Github, Chrome, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { useAdminData } from "@/providers/AdminDataProvider";
+import { useUser } from "@/providers/UserProvider";
 import { supabase } from "@/lib/supabaseClient";
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { settings } = useAdminData();
   const navigate = useNavigate();
 
@@ -21,37 +23,37 @@ export default function Auth() {
     e.preventDefault();
     setLoading(true);
 
+    if (!supabase) {
+      toast.error("Supabase is not initialized. Check your .env file.");
+      setLoading(false);
+      return;
+    }
+
     try {
-      if (!supabase) {
-        toast.error("Auth not configured");
-        setLoading(false);
-        return;
-      }
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email: formData.email,
           password: formData.password,
         });
         if (error) throw error;
         toast.success("Welcome back!");
-        navigate("/home");
       } else {
-        if (formData.password.length < 8) {
-          toast.error("Password must be at least 8 characters");
-          setLoading(false);
-          return;
-        }
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email: formData.email,
           password: formData.password,
-          options: { data: { name: formData.name } },
+          options: {
+            data: {
+              name: formData.name,
+              is_admin: false, // Default to non-admin
+            }
+          }
         });
         if (error) throw error;
-        toast.success("Account created. Check your email to verify.");
-        navigate("/auth");
+        toast.success("Account created! Please check your email for verification.");
       }
-    } catch (err: any) {
-      toast.error(err?.message ?? "Authentication failed");
+      navigate("/home");
+    } catch (error: any) {
+      toast.error(error.message || "An error occurred during authentication");
     } finally {
       setLoading(false);
     }
@@ -119,14 +121,23 @@ export default function Auth() {
                   </button>
                 )}
               </div>
-              <input
-                required
-                type="password"
-                value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                placeholder="••••••••"
-                className="w-full bg-secondary/50 rounded-sm px-4 py-2.5 text-sm border-none focus:ring-1 focus:ring-gold outline-none"
-              />
+              <div className="relative">
+                <input
+                  required
+                  type={showPassword ? "text" : "password"}
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  placeholder="••••••••"
+                  className="w-full bg-secondary/50 rounded-sm px-4 py-2.5 text-sm border-none focus:ring-1 focus:ring-gold outline-none pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
             </div>
 
             <button
